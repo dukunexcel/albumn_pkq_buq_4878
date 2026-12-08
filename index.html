@@ -65,21 +65,25 @@
     }
 
     #album-container {
-      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.75);
     }
 
+    /* Perbaikan anti-tembus & anti-crash saat animasi flip */
     .page {
-      background-color: #14241d;
+      background-color: #16261f;
       overflow: hidden;
       position: relative;
-      box-shadow: inset 0 0 25px rgba(0, 0, 0, 0.25);
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      transform-style: preserve-3d;
     }
 
     .page img {
       width: 100%;
       height: 100%;
-      object-fit: contain; /* Memastikan foto 3000x2000 tampil utuh tanpa terpotong */
+      object-fit: fill; /* Rasio halaman sudah dikunci 3:2, sehingga gambar pas 100% tanpa celah */
       display: block;
+      pointer-events: none;
     }
 
     /* Efek bayangan lipatan tengah buku */
@@ -87,8 +91,8 @@
       content: "";
       position: absolute;
       top: 0; right: 0; bottom: 0;
-      width: 40px;
-      background: linear-gradient(to left, rgba(0,0,0,0.35), transparent);
+      width: 36px;
+      background: linear-gradient(to left, rgba(0,0,0,0.32), transparent);
       pointer-events: none;
     }
 
@@ -96,8 +100,8 @@
       content: "";
       position: absolute;
       top: 0; left: 0; bottom: 0;
-      width: 40px;
-      background: linear-gradient(to right, rgba(0,0,0,0.28), transparent);
+      width: 36px;
+      background: linear-gradient(to right, rgba(0,0,0,0.25), transparent);
       pointer-events: none;
     }
 
@@ -165,7 +169,7 @@
 
   <header>
     <h1>Album Foto Kolase</h1>
-    <div class="page-info" id="page-indicator">Sampul (1 / 23)</div>
+    <div class="page-info" id="page-indicator">Sampul Depan (1 / 24)</div>
   </header>
 
   <main>
@@ -184,13 +188,13 @@
     <img id="zoom-img" src="" alt="Perbesar Halaman" />
   </div>
 
-<script>
+  <script>
     // ================= KONFIGURASI =================
-    const FOLDER = "images";     // Nama folder tempat foto disimpan
-    const FILE_PREFIX = "Kolase"; // Huruf besar/kecil HARUS sama persis dengan nama file!
-    const TOTAL_PAGES = 23;      // 1 cover.jpg + 22 file Kolase = 23 halaman
-    const IMAGE_EXT = "jpg";     // Pastikan huruf kecil (jpg) atau samakan dengan file
-    const PAGE_WIDTH = 600;
+    const FOLDER = "images";
+    const FILE_PREFIX = "Kolase";
+    const TOTAL_PAGES = 24;      // 1 cover + 22 Kolase + 1 cover_ = 24 halaman
+    const IMAGE_EXT = "jpg";
+    const PAGE_WIDTH = 600;      // Rasio 3:2 presisi untuk 3000x2000 px
     const PAGE_HEIGHT = 400;
     // ===============================================
 
@@ -198,8 +202,17 @@
       if (pageNumber === 1) {
         return `${FOLDER}/cover.${IMAGE_EXT}`;
       }
+      if (pageNumber === TOTAL_PAGES) {
+        return `${FOLDER}/cover_.${IMAGE_EXT}`;
+      }
       const kolaseIndex = pageNumber - 1;
       return `${FOLDER}/${FILE_PREFIX} (${kolaseIndex}).${IMAGE_EXT}`;
+    }
+
+    function getPageLabel(pageNumber) {
+      if (pageNumber === 1) return "Sampul Depan";
+      if (pageNumber === TOTAL_PAGES) return "Sampul Belakang";
+      return `${FILE_PREFIX} ${pageNumber - 1}`;
     }
 
     const container = document.getElementById("album-container");
@@ -217,12 +230,11 @@
       const filePath = getImagePath(i);
       const img = document.createElement("img");
       img.src = filePath;
-      img.alt = i === 1 ? "Sampul" : `${FILE_PREFIX} ${i - 1}`;
-      img.loading = i <= 4 ? "eager" : "lazy";
+      img.alt = getPageLabel(i);
+      // Muat semua lebih awal (eager) agar tidak ada kedipan kosong saat membalik halaman cepat
+      img.loading = "eager";
 
-      // Jika gagal dimuat, tampilkan pesan bantu di halaman agar mudah dilacak
       img.onerror = () => {
-        console.error("Gagal memuat gambar:", filePath);
         pageDiv.innerHTML = `<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#cbd9b5;font-size:13px;padding:16px;text-align:center;">
           File tidak ditemukan:<br><b>${filePath}</b>
         </div>`;
@@ -244,7 +256,9 @@
       maxWidth: 950,
       minHeight: 186,
       maxHeight: 633,
-      maxShadowOpacity: 0.5,
+      drawShadow: true,
+      maxShadowOpacity: 0.45,
+      flippingTime: 700,
       showCover: true,
       mobileScrollSupport: false,
       usePortrait: isMobilePortrait
@@ -254,8 +268,7 @@
 
     pageFlip.on("flip", (e) => {
       const current = e.data + 1;
-      const label = current === 1 ? "Sampul" : `${FILE_PREFIX} ${current - 1}`;
-      indicator.textContent = `${label} (${current} / ${TOTAL_PAGES})`;
+      indicator.textContent = `${getPageLabel(current)} (${current} / ${TOTAL_PAGES})`;
     });
 
     document.getElementById("btn-prev").onclick = () => pageFlip.flipPrev();
