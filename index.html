@@ -184,21 +184,22 @@
     <img id="zoom-img" src="" alt="Perbesar Halaman" />
   </div>
 
-  <script>
-    // ================= KONFIGURASI LANDSCAPE 3:2 =================
-    const FOLDER = "images";    // Folder penyimpanan foto
-    const TOTAL_PAGES = 23;     // Total halaman (1 cover + 22 kolase)
-    const IMAGE_EXT = "jpg";    // Ekstensi file
-    const PAGE_WIDTH = 600;     // Rasio lebar (3)
-    const PAGE_HEIGHT = 400;    // Rasio tinggi (2) -> presisi untuk 3000x2000 px
-    // =============================================================
+<script>
+    // ================= KONFIGURASI =================
+    const FOLDER = "images";     // Nama folder tempat foto disimpan
+    const FILE_PREFIX = "Kolase"; // Huruf besar/kecil HARUS sama persis dengan nama file!
+    const TOTAL_PAGES = 23;      // 1 cover.jpg + 22 file Kolase = 23 halaman
+    const IMAGE_EXT = "jpg";     // Pastikan huruf kecil (jpg) atau samakan dengan file
+    const PAGE_WIDTH = 600;
+    const PAGE_HEIGHT = 400;
+    // ===============================================
 
     function getImagePath(pageNumber) {
       if (pageNumber === 1) {
         return `${FOLDER}/cover.${IMAGE_EXT}`;
       }
       const kolaseIndex = pageNumber - 1;
-      return encodeURI(`${FOLDER}/kolase (${kolaseIndex}).${IMAGE_EXT}`);
+      return `${FOLDER}/${FILE_PREFIX} (${kolaseIndex}).${IMAGE_EXT}`;
     }
 
     const container = document.getElementById("album-container");
@@ -216,8 +217,16 @@
       const filePath = getImagePath(i);
       const img = document.createElement("img");
       img.src = filePath;
-      img.alt = i === 1 ? "Sampul" : `Kolase ${i - 1}`;
+      img.alt = i === 1 ? "Sampul" : `${FILE_PREFIX} ${i - 1}`;
       img.loading = i <= 4 ? "eager" : "lazy";
+
+      // Jika gagal dimuat, tampilkan pesan bantu di halaman agar mudah dilacak
+      img.onerror = () => {
+        console.error("Gagal memuat gambar:", filePath);
+        pageDiv.innerHTML = `<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#cbd9b5;font-size:13px;padding:16px;text-align:center;">
+          File tidak ditemukan:<br><b>${filePath}</b>
+        </div>`;
+      };
 
       pageDiv.addEventListener("dblclick", () => openZoom(filePath));
 
@@ -225,7 +234,6 @@
       container.appendChild(pageDiv);
     }
 
-    // Cek apakah layar HP vertikal (sempit) untuk beralih otomatis ke mode 1 halaman
     const isMobilePortrait = window.innerWidth < 768 && window.innerHeight > window.innerWidth;
 
     const pageFlip = new St.PageFlip(container, {
@@ -246,7 +254,7 @@
 
     pageFlip.on("flip", (e) => {
       const current = e.data + 1;
-      const label = current === 1 ? "Sampul" : `Kolase ${current - 1}`;
+      const label = current === 1 ? "Sampul" : `${FILE_PREFIX} ${current - 1}`;
       indicator.textContent = `${label} (${current} / ${TOTAL_PAGES})`;
     });
 
