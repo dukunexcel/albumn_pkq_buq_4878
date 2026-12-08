@@ -59,65 +59,20 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 16px 24px;
+      padding: 36px 24px; /* Ruang ekstra di atas & bawah agar lengkungan kertas bebas menyembul */
       position: relative;
-      overflow: hidden;
+      overflow: visible;
+    }
+
+    /* Biarkan overflow visible agar ujung kertas yang dibalik menyembul keluar secara natural */
+    #album-container,
+    .stf__parent,
+    .stf__wrapper {
+      overflow: visible !important;
     }
 
     #album-container {
-      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.75);
-      overflow: hidden;
-    }
-
-    /* Mengunci kontainer internal StPageFlip agar tidak bocor keluar bingkai */
-    .stf__parent,
-    .stf__wrapper {
-      position: relative !important;
-      overflow: hidden !important;
-    }
-
-    .stf__block {
-      position: absolute !important;
-      inset: 0 !important;
-      overflow: hidden !important;
-    }
-
-    .stf__item {
-      position: absolute !important;
-      overflow: hidden !important;
-    }
-
-    .page {
-      background-color: #16261f;
-      overflow: hidden;
-      position: relative;
-    }
-
-    .page img {
-      width: 100%;
-      height: 100%;
-      object-fit: fill;
-      display: block;
-      pointer-events: none;
-    }
-
-    /* Efek bayangan lipatan tengah buku */
-    .page.--left::after {
-      content: "";
-      position: absolute;
-      top: 0; right: 0; bottom: 0;
-      width: 36px;
-      background: linear-gradient(to left, rgba(0,0,0,0.32), transparent);
-      pointer-events: none;
-    }
-
-    .page.--right::after {
-      content: "";
-      position: absolute;
-      top: 0; left: 0; bottom: 0;
-      width: 36px;
-      background: linear-gradient(to right, rgba(0,0,0,0.25), transparent);
-      pointer-events: none;
+      filter: drop-shadow(0 22px 35px rgba(0, 0, 0, 0.65));
     }
 
     footer {
@@ -173,6 +128,9 @@
     }
 
     @media (max-width: 640px) {
+      main {
+        padding: 24px 12px;
+      }
       button {
         padding: 7px 10px;
         font-size: 0.78rem;
@@ -235,29 +193,10 @@
     const zoomModal = document.getElementById("zoom-modal");
     const zoomImg = document.getElementById("zoom-img");
 
+    // Kumpulkan seluruh daftar URL gambar
+    const imageUrls = [];
     for (let i = 1; i <= TOTAL_PAGES; i++) {
-      const pageDiv = document.createElement("div");
-      pageDiv.className = "page";
-      if (i === 1 || i === TOTAL_PAGES) {
-        pageDiv.dataset.density = "hard";
-      }
-
-      const filePath = getImagePath(i);
-      const img = document.createElement("img");
-      img.src = filePath;
-      img.alt = getPageLabel(i);
-      img.loading = "eager";
-
-      img.onerror = () => {
-        pageDiv.innerHTML = `<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#cbd9b5;font-size:13px;padding:16px;text-align:center;">
-          File tidak ditemukan:<br><b>${filePath}</b>
-        </div>`;
-      };
-
-      pageDiv.addEventListener("dblclick", () => openZoom(filePath));
-
-      pageDiv.appendChild(img);
-      container.appendChild(pageDiv);
+      imageUrls.push(getImagePath(i));
     }
 
     const isMobilePortrait = window.innerWidth < 768 && window.innerHeight > window.innerWidth;
@@ -267,22 +206,29 @@
       height: PAGE_HEIGHT,
       size: "stretch",
       minWidth: 280,
-      maxWidth: 950,
+      maxWidth: 920,
       minHeight: 186,
-      maxHeight: 633,
+      maxHeight: 613,
       drawShadow: true,
-      maxShadowOpacity: 0.45,
-      flippingTime: 700,
+      maxShadowOpacity: 0.5,
+      flippingTime: 750,
       showCover: true,
       mobileScrollSupport: false,
       usePortrait: isMobilePortrait
     });
 
-    pageFlip.loadFromHTML(document.querySelectorAll(".page"));
+    // Render langsung via Canvas murni (tidak ada elemen HTML halaman yang bocor ke bawah)
+    pageFlip.loadFromImages(imageUrls);
 
     pageFlip.on("flip", (e) => {
       const current = e.data + 1;
       indicator.textContent = `${getPageLabel(current)} (${current} / ${TOTAL_PAGES})`;
+    });
+
+    // Double click pada area buku untuk memperbesar halaman yang sedang terbuka
+    container.addEventListener("dblclick", () => {
+      const current = pageFlip.getCurrentPageIndex() + 1;
+      openZoom(getImagePath(current));
     });
 
     document.getElementById("btn-prev").onclick = () => pageFlip.flipPrev();
